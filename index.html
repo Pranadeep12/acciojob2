@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NASA Picture of the Day</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      background-color: #111;
+      color: #fff;
+      text-align: center;
+    }
+
+    h1, h2 {
+      color: #ffcc00;
+    }
+
+    form {
+      margin-bottom: 20px;
+    }
+
+    #current-image-container {
+      background-color: #000;
+      padding: 20px;
+      border-radius: 10px;
+      margin: 20px auto;
+      max-width: 800px;
+    }
+
+    #current-image-container img, 
+    #current-image-container iframe {
+      max-width: 100%;
+      border-radius: 10px;
+      margin-top: 15px;
+    }
+
+    #search-history {
+      list-style: none;
+      padding: 0;
+      max-width: 400px;
+      margin: 0 auto;
+    }
+
+    #search-history li {
+      cursor: pointer;
+      padding: 8px;
+      margin: 5px 0;
+      background: #222;
+      border-radius: 5px;
+      transition: background 0.3s;
+    }
+
+    #search-history li:hover {
+      background: #444;
+    }
+  </style>
+</head>
+<body>
+  <h1>NASA Astronomy Picture of the Day</h1>
+
+  <!-- Search Form -->
+  <form id="search-form">
+    <label for="search-input">Select a Date: </label>
+    <input type="date" id="search-input" required>
+    <button type="submit">Get Image</button>
+  </form>
+
+  <!-- Current Image Container -->
+  <section id="current-image-container"></section>
+
+  <!-- Search History -->
+  <h2>Search History</h2>
+  <ul id="search-history"></ul>
+
+  <script>
+    const API_KEY = "YOUR_API_KEY_HERE"; // replace with your NASA API key
+    const imageContainer = document.getElementById("current-image-container");
+    const searchForm = document.getElementById("search-form");
+    const searchInput = document.getElementById("search-input");
+    const searchHistory = document.getElementById("search-history");
+
+    const currentDate = new Date().toISOString().split("T")[0];
+
+    document.addEventListener("DOMContentLoaded", () => {
+      getCurrentImageOfTheDay();
+      addSearchToHistory();
+    });
+
+    async function getCurrentImageOfTheDay() {
+      try {
+        const res = await fetch(
+          `https://api.nasa.gov/planetary/apod?date=${currentDate}&api_key=${API_KEY}`
+        );
+        const data = await res.json();
+        displayImage(data);
+      } catch (error) {
+        imageContainer.innerHTML = `<p>Error fetching current image.</p>`;
+      }
+    }
+
+    async function getImageOfTheDay(date) {
+      try {
+        const res = await fetch(
+          `https://api.nasa.gov/planetary/apod?date=${date}&api_key=${API_KEY}`
+        );
+        const data = await res.json();
+        displayImage(data);
+        saveSearch(date);
+        addSearchToHistory();
+      } catch (error) {
+        imageContainer.innerHTML = `<p>Error fetching image for ${date}.</p>`;
+      }
+    }
+
+    function displayImage(data) {
+      if (data.media_type === "image") {
+        imageContainer.innerHTML = `
+          <h2>${data.title} (${data.date})</h2>
+          <img src="${data.url}" alt="${data.title}">
+          <p>${data.explanation}</p>
+        `;
+      } else if (data.media_type === "video") {
+        imageContainer.innerHTML = `
+          <h2>${data.title} (${data.date})</h2>
+          <iframe src="${data.url}" frameborder="0" allowfullscreen></iframe>
+          <p>${data.explanation}</p>
+        `;
+      } else {
+        imageContainer.innerHTML = `<p>Unsupported media type.</p>`;
+      }
+    }
+
+    function saveSearch(date) {
+      let searches = JSON.parse(localStorage.getItem("searches")) || [];
+      if (!searches.includes(date)) {
+        searches.push(date);
+        localStorage.setItem("searches", JSON.stringify(searches));
+      }
+    }
+
+    function addSearchToHistory() {
+      let searches = JSON.parse(localStorage.getItem("searches")) || [];
+      searchHistory.innerHTML = "";
+
+      searches.forEach((date) => {
+        const li = document.createElement("li");
+        li.textContent = date;
+        li.addEventListener("click", () => getImageOfTheDay(date));
+        searchHistory.appendChild(li);
+      });
+    }
+
+    searchForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const selectedDate = searchInput.value;
+      if (selectedDate) {
+        getImageOfTheDay(selectedDate);
+      }
+    });
+  </script>
+</body>
+</html>
